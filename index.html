@@ -1,4 +1,85 @@
-<script type="module">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Greenhouse Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+  <!-- LOGIN SECTION -->
+  <div id="login-section" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+      <h1 class="text-2xl font-bold text-emerald-700 mb-1 text-center">Smart Greenhouse</h1>
+      <p class="text-sm text-slate-500 text-center mb-6">Login untuk mengakses sistem pemantauan</p>
+      
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input type="email" id="email" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="aldo@gmail.com">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input type="password" id="password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="•••••••">
+        </div>
+        <p id="login-error" class="text-red-600 text-sm hidden"></p>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg transition">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD SECTION -->
+  <div id="dashboard-section" class="hidden min-h-screen">
+    <nav class="bg-emerald-700 text-white px-6 py-4 flex justify-between items-center shadow">
+      <h1 class="text-xl font-bold">🌱 Smart Greenhouse Monitor</h1>
+      <button id="logout-btn" class="bg-emerald-800 hover:bg-emerald-900 px-4 py-1.5 rounded-lg text-sm font-medium transition">Logout</button>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-6 space-y-6">
+      <!-- Kartu Data Sensor -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-rose-500">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Suhu Udara</p>
+          <p id="val-temp" class="text-3xl font-bold mt-1">-- °C</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-sky-500">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Kelembaban Udara</p>
+          <p id="val-hum" class="text-3xl font-bold mt-1">-- %</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-600">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Kelembaban Tanah</p>
+          <p id="val-soil" class="text-3xl font-bold mt-1">-- %</p>
+          <span id="status-soil" class="inline-block mt-2 text-xs px-2 py-0.5 rounded bg-slate-100 font-medium">--</span>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-yellow-400">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Intensitas Cahaya</p>
+          <p id="val-light" class="text-3xl font-bold mt-1">-- %</p>
+          <span id="status-light" class="inline-block mt-2 text-xs px-2 py-0.5 rounded bg-slate-100 font-medium">--</span>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 uppercase font-semibold">Lampu Tumbuh (LED)</p>
+          <p id="val-led" class="text-3xl font-bold mt-1">--</p>
+          <div class="mt-2 flex items-center gap-2">
+            <input type="checkbox" id="toggle-manual" class="rounded text-emerald-600">
+            <label for="toggle-manual" class="text-xs text-slate-600">Manual</label>
+            <button id="btn-led-toggle" disabled class="ml-auto text-xs bg-slate-200 px-2 py-1 rounded disabled:opacity-50">ON/OFF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik Real-time -->
+      <div class="bg-white p-6 rounded-xl shadow-sm">
+        <h2 class="text-lg font-semibold mb-4">Grafik Suhu & Kelembaban Tanah</h2>
+        <div class="h-72 relative">
+          <canvas id="sensorChart"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -25,7 +106,6 @@
     let sensorChart = null;
     let isListening = false;
 
-    // Fungsi inisialisasi Chart.js setelah dashboard terlihat (tidak hidden)
     function initChart() {
       if (sensorChart) {
         sensorChart.resize();
@@ -72,7 +152,7 @@
       if (user) {
         loginSection.classList.add('hidden');
         dashboardSection.classList.remove('hidden');
-        initChart(); // Inisialisasi chart saat container sudah tampil
+        initChart();
         if (!isListening) {
           isListening = true;
           listenSensorData();
@@ -93,7 +173,7 @@
           document.getElementById('password').value
         );
       } catch (err) {
-        loginError.textContent = "Login gagal: " + err.message;
+        loginError.textContent = "Login gagal: Email atau password salah.";
         loginError.classList.remove('hidden');
       }
     });
@@ -179,3 +259,5 @@
       });
     }
   </script>
+</body>
+</html>
