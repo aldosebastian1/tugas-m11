@@ -46,7 +46,7 @@
       border-radius: 14px;
       padding: 32px 28px;
       width: 100%;
-      max-width: 390px;
+      max-width: 400px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
     }
 
@@ -86,6 +86,12 @@
       border-color: var(--primary);
     }
 
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
     .btn {
       width: 100%;
       padding: 11px 16px;
@@ -97,13 +103,28 @@
       transition: background 0.2s ease;
     }
 
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
     .btn-primary {
       background: var(--primary);
       color: #fff;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #eef2f0;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #dfe6e2;
     }
 
     .btn-logout {
@@ -118,11 +139,20 @@
       background: #dfe6e2;
     }
 
-    .error-msg {
+    .status-msg {
       margin-top: 12px;
-      color: var(--danger);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      line-height: 1.4;
       min-height: 20px;
+      word-break: break-word;
+    }
+
+    .status-msg.error {
+      color: var(--danger);
+    }
+
+    .status-msg.success {
+      color: var(--primary);
     }
 
     /* Dashboard */
@@ -296,18 +326,21 @@
   <div class="login-wrapper" id="loginView">
     <div class="login-card">
       <h1>Smart Greenhouse</h1>
-      <p>Masuk menggunakan akun Firebase Authentication untuk memantau sensor secara real time.</p>
+      <p>Masuk atau daftarkan akun Firebase untuk memantau sensor secara real time.</p>
       <form id="loginForm">
         <div class="form-group">
           <label for="email">Email</label>
           <input type="email" id="email" placeholder="aldo@gmail.com" required />
         </div>
         <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" placeholder="••••••••" required />
+          <label for="password">Password (minimal 6 karakter)</label>
+          <input type="password" id="password" placeholder="••••••••" minlength="6" required />
         </div>
-        <button type="submit" class="btn btn-primary">Login</button>
-        <div class="error-msg" id="loginError"></div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary" id="btnLogin">Login</button>
+          <button type="button" class="btn btn-secondary" id="btnRegister">Daftar Baru</button>
+        </div>
+        <div class="status-msg" id="loginStatus"></div>
       </form>
     </div>
   </div>
@@ -382,6 +415,7 @@
     import {
       getAuth,
       signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -392,7 +426,6 @@
       set
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // Konfigurasi Firebase sesuai project tugas-m11-7021a
     const firebaseConfig = {
       apiKey: "AIzaSyBE-rHxLuKSvk2NtkqNgbwrwZXfT3nGK0U",
       authDomain: "tugas-m11-7021a.firebaseapp.com",
@@ -410,7 +443,9 @@
     const loginView = document.getElementById("loginView");
     const dashboardView = document.getElementById("dashboardView");
     const loginForm = document.getElementById("loginForm");
-    const loginError = document.getElementById("loginError");
+    const btnLogin = document.getElementById("btnLogin");
+    const btnRegister = document.getElementById("btnRegister");
+    const loginStatus = document.getElementById("loginStatus");
     const logoutBtn = document.getElementById("logoutBtn");
     const userInfo = document.getElementById("userInfo");
 
@@ -432,6 +467,40 @@
     let soilChart = null;
     let currentManual = false;
     let currentManualLed = false;
+
+    function setAuthStatus(message, type = "error") {
+      loginStatus.textContent = message;
+      loginStatus.className = `status-msg ${type}`;
+    }
+
+    function setButtonsLoading(isLoading) {
+      btnLogin.disabled = isLoading;
+      btnRegister.disabled = isLoading;
+    }
+
+    function formatFirebaseAuthError(err) {
+      const code = err?.code || "";
+      switch (code) {
+        case "auth/operation-not-allowed":
+          return "Provider Email/Password belum diaktifkan di Firebase Console (Authentication → Sign-in method).";
+        case "auth/invalid-credential":
+        case "auth/user-not-found":
+        case "auth/wrong-password":
+          return "Email belum terdaftar atau password salah. Klik tombol 'Daftar Baru' jika akun belum dibuat.";
+        case "auth/email-already-in-use":
+          return "Email ini sudah terdaftar. Silakan langsung klik tombol 'Login'.";
+        case "auth/weak-password":
+          return "Password terlalu lemah (minimal 6 karakter).";
+        case "auth/invalid-email":
+          return "Format alamat email tidak valid.";
+        case "auth/unauthorized-domain":
+          return `Domain '${window.location.hostname || "file://"}' belum terdaftar di Firebase Console → Authentication → Settings → Authorized domains.`;
+        case "auth/network-request-failed":
+          return "Koneksi ke Firebase gagal. Periksa jaringan internet Anda.";
+        default:
+          return `Error (${code}): ${err.message}`;
+      }
+    }
 
     function createLineChart(canvasId, label, borderColor, yMax = undefined) {
       const ctx = document.getElementById(canvasId).getContext("2d");
@@ -495,13 +564,14 @@
       return { text: "Terang", cls: "badge" };
     }
 
-    // Kontrol Mode Manual LED
     toggleManual.addEventListener("change", (e) => {
       currentManual = e.target.checked;
       btnLedToggle.disabled = !currentManual;
       set(ref(db, "/greenhouse/control"), {
         manual: currentManual,
         led: currentManualLed
+      }).catch((err) => {
+        lastUpdate.textContent = `Gagal menulis kontrol: ${err.message}`;
       });
     });
 
@@ -510,6 +580,8 @@
       set(ref(db, "/greenhouse/control"), {
         manual: currentManual,
         led: currentManualLed
+      }).catch((err) => {
+        lastUpdate.textContent = `Gagal menulis kontrol LED: ${err.message}`;
       });
     });
 
@@ -551,8 +623,6 @@
         const hum = Number(data.humidity);
         const soil = Number(data.soilMoisture);
         const light = Number(data.lightLevel);
-
-        // Tangani tipe data boolean (true/false) maupun string ("ON"/"OFF")
         const isLedOn = data.led === true || String(data.led).toUpperCase() === "ON";
 
         if (!Number.isNaN(temp)) {
@@ -595,16 +665,45 @@
       });
     }
 
+    // Login dengan akun yang sudah ada
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      loginError.textContent = "";
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
 
+      setButtonsLoading(true);
+      setAuthStatus("Memproses login...", "success");
+
       try {
         await signInWithEmailAndPassword(auth, email, password);
+        setAuthStatus("", "success");
       } catch (err) {
-        loginError.textContent = "Login gagal. Periksa kembali email dan password Anda.";
+        setAuthStatus(formatFirebaseAuthError(err), "error");
+      } finally {
+        setButtonsLoading(false);
+      }
+    });
+
+    // Daftar akun baru langsung dari web jika belum ada di Firebase Authentication
+    btnRegister.addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!email || password.length < 6) {
+        setAuthStatus("Isi email yang valid dan password minimal 6 karakter terlebih dahulu.", "error");
+        return;
+      }
+
+      setButtonsLoading(true);
+      setAuthStatus("Mendaftarkan akun baru...", "success");
+
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        setAuthStatus("Akun berhasil dibuat!", "success");
+      } catch (err) {
+        setAuthStatus(formatFirebaseAuthError(err), "error");
+      } finally {
+        setButtonsLoading(false);
       }
     });
 
