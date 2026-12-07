@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Greenhouse Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans">
 
@@ -69,11 +69,22 @@
         </div>
       </div>
 
-      <!-- Grafik Real-time -->
-      <div class="bg-white p-6 rounded-xl shadow-sm">
-        <h2 class="text-lg font-semibold mb-4">Grafik Suhu & Kelembaban Tanah</h2>
-        <div class="h-72 relative">
-          <canvas id="sensorChart"></canvas>
+      <!-- Grafik Real-time Dibagi Dua -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Grafik 1: Suhu Udara -->
+        <div class="bg-white p-6 rounded-xl shadow-sm">
+          <h2 class="text-lg font-semibold text-rose-600 mb-4">Grafik Suhu Udara (°C)</h2>
+          <div class="h-64 relative w-full">
+            <canvas id="tempChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Grafik 2: Kelembaban Tanah -->
+        <div class="bg-white p-6 rounded-xl shadow-sm">
+          <h2 class="text-lg font-semibold text-amber-600 mb-4">Grafik Kelembaban Tanah (%)</h2>
+          <div class="h-64 relative w-full">
+            <canvas id="soilChart"></canvas>
+          </div>
         </div>
       </div>
     </main>
@@ -103,46 +114,65 @@
     const loginForm = document.getElementById('login-form');
     const loginError = document.getElementById('login-error');
 
-    let sensorChart = null;
+    let tempChart = null;
+    let soilChart = null;
     let isListening = false;
 
-    function initChart() {
-      if (sensorChart) {
-        sensorChart.resize();
+    function initCharts() {
+      if (tempChart && soilChart) {
+        tempChart.resize();
+        soilChart.resize();
         return;
       }
-      const ctx = document.getElementById('sensorChart').getContext('2d');
-      sensorChart = new Chart(ctx, {
+
+      const tempCtx = document.getElementById('tempChart').getContext('2d');
+      tempChart = new Chart(tempCtx, {
         type: 'line',
         data: {
           labels: [],
-          datasets: [
-            {
-              label: 'Suhu (°C)',
-              data: [],
-              borderColor: '#f43f5e',
-              backgroundColor: 'rgba(244, 63, 94, 0.1)',
-              borderWidth: 2,
-              pointRadius: 4,
-              tension: 0.3
-            },
-            {
-              label: 'Kelembaban Tanah (%)',
-              data: [],
-              borderColor: '#d97706',
-              backgroundColor: 'rgba(217, 119, 6, 0.1)',
-              borderWidth: 2,
-              pointRadius: 4,
-              tension: 0.3
-            }
-          ]
+          datasets: [{
+            label: 'Suhu (°C)',
+            data: [],
+            borderColor: '#f43f5e',
+            backgroundColor: 'rgba(244, 63, 94, 0.15)',
+            borderWidth: 2,
+            pointRadius: 4,
+            fill: true,
+            tension: 0.3
+          }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: { duration: 300 },
+          animation: { duration: 250 },
           scales: {
             y: { beginAtZero: true }
+          }
+        }
+      });
+
+      const soilCtx = document.getElementById('soilChart').getContext('2d');
+      soilChart = new Chart(soilCtx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Kelembaban Tanah (%)',
+            data: [],
+            borderColor: '#d97706',
+            backgroundColor: 'rgba(217, 119, 6, 0.15)',
+            borderWidth: 2,
+            pointRadius: 4,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          scales: {
+            y: { beginAtZero: true, max: 100 }
           }
         }
       });
@@ -152,11 +182,15 @@
       if (user) {
         loginSection.classList.add('hidden');
         dashboardSection.classList.remove('hidden');
-        initChart();
-        if (!isListening) {
-          isListening = true;
-          listenSensorData();
-        }
+        
+        // Tunggu 1 frame render agar dimensi container tidak 0x0
+        requestAnimationFrame(() => {
+          initCharts();
+          if (!isListening) {
+            isListening = true;
+            listenSensorData();
+          }
+        });
       } else {
         loginSection.classList.remove('hidden');
         dashboardSection.classList.add('hidden');
@@ -241,18 +275,28 @@
           statusLight.className = "inline-block mt-2 text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-medium";
         }
 
-        // Update Grafik (15 titik data terakhir)
-        if (sensorChart) {
-          const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (sensorChart.data.labels.length >= 15) {
-            sensorChart.data.labels.shift();
-            sensorChart.data.datasets[0].data.shift();
-            sensorChart.data.datasets[1].data.shift();
+        const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        // Update Grafik 1: Suhu
+        if (tempChart) {
+          if (tempChart.data.labels.length >= 15) {
+            tempChart.data.labels.shift();
+            tempChart.data.datasets[0].data.shift();
           }
-          sensorChart.data.labels.push(timeStr);
-          sensorChart.data.datasets[0].data.push(temp);
-          sensorChart.data.datasets[1].data.push(soil);
-          sensorChart.update();
+          tempChart.data.labels.push(timeStr);
+          tempChart.data.datasets[0].data.push(temp);
+          tempChart.update();
+        }
+
+        // Update Grafik 2: Kelembaban Tanah
+        if (soilChart) {
+          if (soilChart.data.labels.length >= 15) {
+            soilChart.data.labels.shift();
+            soilChart.data.datasets[0].data.shift();
+          }
+          soilChart.data.labels.push(timeStr);
+          soilChart.data.datasets[0].data.push(soil);
+          soilChart.update();
         }
       }, (error) => {
         console.error("Gagal membaca Firebase RTDB:", error);
