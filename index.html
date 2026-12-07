@@ -1,85 +1,4 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Smart Greenhouse Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
-<body class="bg-slate-100 text-slate-800 font-sans">
-
-  <!-- LOGIN SECTION -->
-  <div id="login-section" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-      <h1 class="text-2xl font-bold text-emerald-700 mb-1 text-center">Smart Greenhouse</h1>
-      <p class="text-sm text-slate-500 text-center mb-6">Login untuk mengakses sistem pemantauan</p>
-      
-      <form id="login-form" class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Email</label>
-          <input type="email" id="email" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="aldo@gmail.com">
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Password</label>
-          <input type="password" id="password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="•••••••">
-        </div>
-        <p id="login-error" class="text-red-600 text-sm hidden"></p>
-        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg transition">Login</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- DASHBOARD SECTION -->
-  <div id="dashboard-section" class="hidden min-h-screen">
-    <nav class="bg-emerald-700 text-white px-6 py-4 flex justify-between items-center shadow">
-      <h1 class="text-xl font-bold">🌱 Smart Greenhouse Monitor</h1>
-      <button id="logout-btn" class="bg-emerald-800 hover:bg-emerald-900 px-4 py-1.5 rounded-lg text-sm font-medium transition">Logout</button>
-    </nav>
-
-    <main class="max-w-6xl mx-auto p-6 space-y-6">
-      <!-- Kartu Data Sensor -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-rose-500">
-          <p class="text-xs text-slate-500 uppercase font-semibold">Suhu Udara</p>
-          <p id="val-temp" class="text-3xl font-bold mt-1">-- °C</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-sky-500">
-          <p class="text-xs text-slate-500 uppercase font-semibold">Kelembaban Udara</p>
-          <p id="val-hum" class="text-3xl font-bold mt-1">-- %</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-600">
-          <p class="text-xs text-slate-500 uppercase font-semibold">Kelembaban Tanah</p>
-          <p id="val-soil" class="text-3xl font-bold mt-1">-- %</p>
-          <span id="status-soil" class="inline-block mt-2 text-xs px-2 py-0.5 rounded bg-slate-100 font-medium">--</span>
-        </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-yellow-400">
-          <p class="text-xs text-slate-500 uppercase font-semibold">Intensitas Cahaya</p>
-          <p id="val-light" class="text-3xl font-bold mt-1">-- %</p>
-          <span id="status-light" class="inline-block mt-2 text-xs px-2 py-0.5 rounded bg-slate-100 font-medium">--</span>
-        </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
-          <p class="text-xs text-slate-500 uppercase font-semibold">Lampu Tumbuh (LED)</p>
-          <p id="val-led" class="text-3xl font-bold mt-1">--</p>
-          <div class="mt-2 flex items-center gap-2">
-            <input type="checkbox" id="toggle-manual" class="rounded text-emerald-600">
-            <label for="toggle-manual" class="text-xs text-slate-600">Manual</label>
-            <button id="btn-led-toggle" disabled class="ml-auto text-xs bg-slate-200 px-2 py-1 rounded disabled:opacity-50">ON/OFF</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Grafik Real-time -->
-      <div class="bg-white p-6 rounded-xl shadow-sm">
-        <h2 class="text-lg font-semibold mb-4">Grafik Suhu & Kelembaban Tanah</h2>
-        <div class="h-72">
-          <canvas id="sensorChart"></canvas>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <script type="module">
+<script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -103,25 +22,61 @@
     const loginForm = document.getElementById('login-form');
     const loginError = document.getElementById('login-error');
 
-    // Inisialisasi Chart.js
-    const ctx = document.getElementById('sensorChart').getContext('2d');
-    const sensorChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: [],
-        datasets: [
-          { label: 'Suhu (°C)', data: [], borderColor: '#f43f5e', tension: 0.3 },
-          { label: 'Kelembaban Tanah (%)', data: [], borderColor: '#d97706', tension: 0.3 }
-        ]
-      },
-      options: { responsive: true, maintainAspectRatio: false }
-    });
+    let sensorChart = null;
+    let isListening = false;
+
+    // Fungsi inisialisasi Chart.js setelah dashboard terlihat (tidak hidden)
+    function initChart() {
+      if (sensorChart) {
+        sensorChart.resize();
+        return;
+      }
+      const ctx = document.getElementById('sensorChart').getContext('2d');
+      sensorChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Suhu (°C)',
+              data: [],
+              borderColor: '#f43f5e',
+              backgroundColor: 'rgba(244, 63, 94, 0.1)',
+              borderWidth: 2,
+              pointRadius: 4,
+              tension: 0.3
+            },
+            {
+              label: 'Kelembaban Tanah (%)',
+              data: [],
+              borderColor: '#d97706',
+              backgroundColor: 'rgba(217, 119, 6, 0.1)',
+              borderWidth: 2,
+              pointRadius: 4,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 300 },
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
         loginSection.classList.add('hidden');
         dashboardSection.classList.remove('hidden');
-        listenSensorData();
+        initChart(); // Inisialisasi chart saat container sudah tampil
+        if (!isListening) {
+          isListening = true;
+          listenSensorData();
+        }
       } else {
         loginSection.classList.remove('hidden');
         dashboardSection.classList.add('hidden');
@@ -138,7 +93,7 @@
           document.getElementById('password').value
         );
       } catch (err) {
-        loginError.textContent = "Login gagal: Email atau password salah.";
+        loginError.textContent = "Login gagal: " + err.message;
         loginError.classList.remove('hidden');
       }
     });
@@ -168,18 +123,24 @@
         const data = snapshot.val();
         if (!data) return;
 
-        document.getElementById('val-temp').textContent = `${data.temperature.toFixed(1)} °C`;
-        document.getElementById('val-hum').textContent = `${data.humidity.toFixed(1)} %`;
-        document.getElementById('val-soil').textContent = `${data.soilMoisture} %`;
-        document.getElementById('val-light').textContent = `${data.lightLevel} %`;
-        document.getElementById('val-led').textContent = data.led ? "ON" : "OFF";
+        const temp = Number(data.temperature ?? 0);
+        const hum = Number(data.humidity ?? 0);
+        const soil = Number(data.soilMoisture ?? 0);
+        const light = Number(data.lightLevel ?? 0);
+        const led = Boolean(data.led);
+
+        document.getElementById('val-temp').textContent = `${temp.toFixed(1)} °C`;
+        document.getElementById('val-hum').textContent = `${hum.toFixed(1)} %`;
+        document.getElementById('val-soil').textContent = `${soil} %`;
+        document.getElementById('val-light').textContent = `${light} %`;
+        document.getElementById('val-led').textContent = led ? "ON" : "OFF";
 
         // Status Tanah
         const statusSoil = document.getElementById('status-soil');
-        if (data.soilMoisture < 30) {
+        if (soil < 30) {
           statusSoil.textContent = "Kering";
           statusSoil.className = "inline-block mt-2 text-xs px-2 py-0.5 rounded bg-red-100 text-red-700 font-medium";
-        } else if (data.soilMoisture <= 70) {
+        } else if (soil <= 70) {
           statusSoil.textContent = "Cukup";
           statusSoil.className = "inline-block mt-2 text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-medium";
         } else {
@@ -189,10 +150,10 @@
 
         // Status Cahaya
         const statusLight = document.getElementById('status-light');
-        if (data.lightLevel < 30) {
+        if (light < 30) {
           statusLight.textContent = "Redup";
           statusLight.className = "inline-block mt-2 text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-medium";
-        } else if (data.lightLevel <= 70) {
+        } else if (light <= 70) {
           statusLight.textContent = "Cukup";
           statusLight.className = "inline-block mt-2 text-xs px-2 py-0.5 rounded bg-yellow-100 text-yellow-700 font-medium";
         } else {
@@ -201,18 +162,20 @@
         }
 
         // Update Grafik (15 titik data terakhir)
-        const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        if (sensorChart.data.labels.length >= 15) {
-          sensorChart.data.labels.shift();
-          sensorChart.data.datasets[0].data.shift();
-          sensorChart.data.datasets[1].data.shift();
+        if (sensorChart) {
+          const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (sensorChart.data.labels.length >= 15) {
+            sensorChart.data.labels.shift();
+            sensorChart.data.datasets[0].data.shift();
+            sensorChart.data.datasets[1].data.shift();
+          }
+          sensorChart.data.labels.push(timeStr);
+          sensorChart.data.datasets[0].data.push(temp);
+          sensorChart.data.datasets[1].data.push(soil);
+          sensorChart.update();
         }
-        sensorChart.data.labels.push(timeStr);
-        sensorChart.data.datasets[0].data.push(data.temperature);
-        sensorChart.data.datasets[1].data.push(data.soilMoisture);
-        sensorChart.update();
+      }, (error) => {
+        console.error("Gagal membaca Firebase RTDB:", error);
       });
     }
   </script>
-</body>
-</html>
