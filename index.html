@@ -31,7 +31,6 @@
       min-height: 100vh;
     }
 
-    /* Halaman Login */
     .login-wrapper {
       min-height: 100vh;
       display: flex;
@@ -147,15 +146,9 @@
       word-break: break-word;
     }
 
-    .status-msg.error {
-      color: var(--danger);
-    }
+    .status-msg.error { color: var(--danger); }
+    .status-msg.success { color: var(--primary); }
 
-    .status-msg.success {
-      color: var(--primary);
-    }
-
-    /* Dashboard */
     .dashboard {
       display: none;
       max-width: 1120px;
@@ -176,15 +169,8 @@
       border: 1px solid var(--border);
     }
 
-    header h2 {
-      font-size: 1.25rem;
-    }
-
-    .user-meta {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 3px;
-    }
+    header h2 { font-size: 1.25rem; }
+    .user-meta { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
 
     .cards-grid {
       display: grid;
@@ -224,30 +210,11 @@
       border-radius: 999px;
     }
 
-    .badge.warn {
-      background: #fff4e5;
-      color: #b26a00;
-    }
-
-    .badge.danger {
-      background: #fdecea;
-      color: #c62828;
-    }
-
-    .badge.info {
-      background: #e8f0fe;
-      color: #1967d2;
-    }
-
-    .badge.on {
-      background: #e6f7ed;
-      color: #137333;
-    }
-
-    .badge.off {
-      background: #f1f3f4;
-      color: #5f6368;
-    }
+    .badge.warn { background: #fff4e5; color: #b26a00; }
+    .badge.danger { background: #fdecea; color: #c62828; }
+    .badge.info { background: #e8f0fe; color: #1967d2; }
+    .badge.on { background: #e6f7ed; color: #137333; }
+    .badge.off { background: #f1f3f4; color: #5f6368; }
 
     .manual-control {
       margin-top: 10px;
@@ -260,11 +227,7 @@
       color: var(--muted);
     }
 
-    .manual-control label {
-      margin: 0;
-      font-weight: 500;
-      cursor: pointer;
-    }
+    .manual-control label { margin: 0; font-weight: 500; cursor: pointer; }
 
     .btn-toggle {
       margin-left: auto;
@@ -284,10 +247,7 @@
       border-color: var(--primary);
     }
 
-    .btn-toggle:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .btn-toggle:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .charts-grid {
       display: grid;
@@ -302,27 +262,12 @@
       padding: 18px;
     }
 
-    .chart-box h3 {
-      font-size: 1rem;
-      margin-bottom: 12px;
-    }
-
-    .chart-container {
-      position: relative;
-      height: 250px;
-      width: 100%;
-    }
-
-    .footer-note {
-      margin-top: 16px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      text-align: right;
-    }
+    .chart-box h3 { font-size: 1rem; margin-bottom: 12px; }
+    .chart-container { position: relative; height: 250px; width: 100%; }
+    .footer-note { margin-top: 16px; font-size: 0.82rem; color: var(--muted); text-align: right; }
   </style>
 </head>
 <body>
-  <!-- Halaman Login -->
   <div class="login-wrapper" id="loginView">
     <div class="login-card">
       <h1>Smart Greenhouse</h1>
@@ -330,11 +275,11 @@
       <form id="loginForm">
         <div class="form-group">
           <label for="email">Email</label>
-          <input type="email" id="email" placeholder="aldo@gmail.com" required />
+          <input type="email" id="email" value="aldo@gmail.com" required />
         </div>
         <div class="form-group">
           <label for="password">Password (minimal 6 karakter)</label>
-          <input type="password" id="password" placeholder="••••••••" minlength="6" required />
+          <input type="password" id="password" value="aldo123" minlength="6" required />
         </div>
         <div class="btn-group">
           <button type="submit" class="btn btn-primary" id="btnLogin">Login</button>
@@ -345,7 +290,6 @@
     </div>
   </div>
 
-  <!-- Halaman Dashboard -->
   <div class="dashboard" id="dashboardView">
     <header>
       <div>
@@ -395,15 +339,11 @@
     <section class="charts-grid">
       <div class="chart-box">
         <h3>Grafik Suhu Udara (°C)</h3>
-        <div class="chart-container">
-          <canvas id="tempChart"></canvas>
-        </div>
+        <div class="chart-container"><canvas id="tempChart"></canvas></div>
       </div>
       <div class="chart-box">
         <h3>Grafik Kelembaban Tanah (%)</h3>
-        <div class="chart-container">
-          <canvas id="soilChart"></canvas>
-        </div>
+        <div class="chart-container"><canvas id="soilChart"></canvas></div>
       </div>
     </section>
 
@@ -659,13 +599,12 @@
           ledBadge.className = "badge off";
         }
 
-        lastUpdate.textContent = `Pembaruan terakhir: ${nowLabel} (timestamp ESP32: ${data.timestamp ?? "-"})`;
+        lastUpdate.textContent = `Pembaruan terakhir: ${nowLabel} (uptime ESP32: ${data.timestamp ?? "-"} dtk)`;
       }, (err) => {
         lastUpdate.textContent = `Gagal membaca database: ${err.message}`;
       });
     }
 
-    // Login dengan akun yang sudah ada
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("email").value.trim();
@@ -684,7 +623,6 @@
       }
     });
 
-    // Daftar akun baru langsung dari web jika belum ada di Firebase Authentication
     btnRegister.addEventListener("click", async () => {
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
