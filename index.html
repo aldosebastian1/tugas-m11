@@ -495,7 +495,7 @@
       return { text: "Terang", cls: "badge" };
     }
 
-    // Kontrol Mode Manual LED (Fitur Tantangan)
+    // Kontrol Mode Manual LED
     toggleManual.addEventListener("change", (e) => {
       currentManual = e.target.checked;
       btnLedToggle.disabled = !currentManual;
@@ -514,6 +514,21 @@
     });
 
     let unsubscribeSensors = null;
+    let unsubscribeControl = null;
+
+    function startControlListener() {
+      if (unsubscribeControl) unsubscribeControl();
+      const controlRef = ref(db, "/greenhouse/control");
+
+      unsubscribeControl = onValue(controlRef, (snapshot) => {
+        const ctrl = snapshot.val();
+        if (!ctrl) return;
+        currentManual = Boolean(ctrl.manual);
+        currentManualLed = Boolean(ctrl.led);
+        toggleManual.checked = currentManual;
+        btnLedToggle.disabled = !currentManual;
+      });
+    }
 
     function startSensorListener() {
       if (unsubscribeSensors) unsubscribeSensors();
@@ -598,6 +613,10 @@
         unsubscribeSensors();
         unsubscribeSensors = null;
       }
+      if (unsubscribeControl) {
+        unsubscribeControl();
+        unsubscribeControl = null;
+      }
       await signOut(auth);
     });
 
@@ -605,4 +624,15 @@
       if (user) {
         loginView.style.display = "none";
         dashboardView.style.display = "block";
-        userInfo
+        userInfo.textContent = `Masuk sebagai: ${user.email}`;
+        initCharts();
+        startSensorListener();
+        startControlListener();
+      } else {
+        loginView.style.display = "flex";
+        dashboardView.style.display = "none";
+      }
+    });
+  </script>
+</body>
+</html>
